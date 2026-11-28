@@ -81,10 +81,12 @@ class AlertPolicy {
     }
 }
 
-/** While OVER, the speed number blinks between full and [DIM_ALPHA] every [PERIOD_MS] (phone, car, bubble). */
+/** While at least 1 km/h over the limit (WARN or OVER), the speed number blinks between full and [DIM_ALPHA] every [PERIOD_MS] (phone, car, bubble). */
 object OverSpeedBlink {
     const val PERIOD_MS = 400L
     const val DIM_ALPHA = 0.15f
+
+    fun blinks(level: AlertLevel): Boolean = level != AlertLevel.NONE
 
     /** True during the dimmed half of the blink cycle. */
     fun dimmed(nowMs: Long): Boolean = (nowMs / PERIOD_MS) % 2 == 1L

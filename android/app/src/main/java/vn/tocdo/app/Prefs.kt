@@ -38,6 +38,11 @@ class Prefs(context: Context) {
         get() = sp.getFloat(KEY_OVERLAY_SCALE, 2.5f)
         set(v) = sp.edit().putFloat(KEY_OVERLAY_SCALE, v).apply()
 
+    /** UI language; Vietnamese by default. */
+    var language: Lang
+        get() = if (sp.getString("language", Lang.VI.code) == Lang.EN.code) Lang.EN else Lang.VI
+        set(v) = sp.edit().putString("language", v.code).apply()
+
     /** PackageInfo.lastUpdateTime of the APK whose bundled database was last extracted. */
     var bundledDbStamp: Long
         get() = sp.getLong("bundled_db_stamp", 0L)

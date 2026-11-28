@@ -152,7 +152,7 @@ class SpeedOverlay(private val context: Context, private val prefs: Prefs) {
                     when {
                         longPressed -> {
                             dismissed.value = true
-                            Toast.makeText(context, "Bubble hidden — open Minespeed to show it again", Toast.LENGTH_SHORT)
+                            Toast.makeText(context, tr("Đã ẩn bong bóng — mở app Minespeed để hiện lại", "Bubble hidden — open Minespeed to show it again"), Toast.LENGTH_SHORT)
                                 .show()
                         }
                         dragging -> {
@@ -240,7 +240,7 @@ private class BubbleView(context: Context, scale: Float) : View(context) {
         }
         text.textSize = 32 * d
         val label = if (state.gps == GpsStatus.OK) state.speedKmh?.toString() ?: "--" else "--"
-        if (state.alert == AlertLevel.OVER) {
+        if (OverSpeedBlink.blinks(state.alert)) {
             val now = SystemClock.uptimeMillis()
             if (OverSpeedBlink.dimmed(now)) text.alpha = (255 * OverSpeedBlink.DIM_ALPHA).toInt()
             postInvalidateDelayed(OverSpeedBlink.PERIOD_MS - now % OverSpeedBlink.PERIOD_MS)

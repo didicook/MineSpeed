@@ -207,4 +207,13 @@ class SpeedLogicTest {
         assertFalse(p.limitChanged(null))
         assertTrue(p.limitChanged(80))
     }
+
+    @Test fun blinksFromOneKmhOverTheLimit() {
+        val p = AlertPolicy()
+        assertFalse(OverSpeedBlink.blinks(p.level(60, 60, 5)))  // at the limit
+        assertTrue(OverSpeedBlink.blinks(p.level(61, 60, 5)))   // 1 km/h over (yellow)
+        assertTrue(OverSpeedBlink.blinks(p.level(66, 60, 5)))   // over tolerance (red)
+        assertFalse(OverSpeedBlink.blinks(p.level(null, 60, 5)))
+        assertFalse(OverSpeedBlink.dimmed(0)); assertTrue(OverSpeedBlink.dimmed(OverSpeedBlink.PERIOD_MS))
+    }
 }

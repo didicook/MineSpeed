@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import vn.tocdo.app.tr
 import vn.tocdo.app.core.AlertLevel
 import vn.tocdo.app.core.OverSpeedBlink
 import vn.tocdo.app.core.GpsStatus
@@ -67,12 +68,12 @@ class SpeedPainter {
 
         // Status line
         val status = note ?: when {
-            state.gps == GpsStatus.NO_PERMISSION -> "Open the app on the phone to grant location permission"
-            state.gps == GpsStatus.DISABLED -> "Phone GPS is off"
-            state.gps == GpsStatus.LOST -> "GPS signal lost"
+            state.gps == GpsStatus.NO_PERMISSION -> tr("Mở app trên điện thoại để cấp quyền vị trí", "Open the app on the phone to grant location permission")
+            state.gps == GpsStatus.DISABLED -> tr("GPS điện thoại đang tắt", "Phone GPS is off")
+            state.gps == GpsStatus.LOST -> tr("Mất tín hiệu GPS", "GPS signal lost")
             !state.dbReady -> state.dbMessage
-            state.limit == null -> "No road matched"
-            else -> state.roadName ?: "Unnamed road"
+            state.limit == null -> tr("Chưa khớp đường", "No road matched")
+            else -> state.roadName ?: tr("Đường không tên", "Unnamed road")
         }
         small.textSize = statusH * 0.6f
         small.color = Color.WHITE

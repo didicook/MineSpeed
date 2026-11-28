@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import vn.tocdo.app.tr
 import vn.tocdo.app.core.AlertLevel
 import vn.tocdo.app.core.GpsStatus
 import vn.tocdo.app.core.OverSpeedBlink
@@ -83,13 +84,14 @@ private fun SpeedNumber(state: SpeedUiState, modifier: Modifier, areaHeight: Dp)
     }
     // Blink the number while over the limit.
     var dimmed by remember { mutableStateOf(false) }
-    LaunchedEffect(state.alert == AlertLevel.OVER) {
-        while (state.alert == AlertLevel.OVER) {
+    val blinking = OverSpeedBlink.blinks(state.alert)
+    LaunchedEffect(blinking) {
+        dimmed = false
+        while (blinking) {
             val now = SystemClock.uptimeMillis()
             dimmed = OverSpeedBlink.dimmed(now)
             delay(OverSpeedBlink.PERIOD_MS - now % OverSpeedBlink.PERIOD_MS)
         }
-        dimmed = false
     }
     val density = LocalDensity.current
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -102,7 +104,7 @@ private fun SpeedNumber(state: SpeedUiState, modifier: Modifier, areaHeight: Dp)
                 text = state.speedKmh?.toString() ?: "--",
                 color = color, fontSize = big, fontWeight = FontWeight.Bold,
                 lineHeight = big, maxLines = 1, softWrap = false,
-                modifier = Modifier.alpha(if (dimmed) OverSpeedBlink.DIM_ALPHA else 1f),
+                modifier = Modifier.alpha(if (blinking && dimmed) OverSpeedBlink.DIM_ALPHA else 1f),
             )
             Text("km/h", color = Palette.dim, fontSize = small)
         }
@@ -150,16 +152,16 @@ private fun LimitSign(state: SpeedUiState, modifier: Modifier, area: Dp) {
 @Composable
 private fun StatusBar(state: SpeedUiState, onSettings: () -> Unit) {
     val gps = when (state.gps) {
-        GpsStatus.NO_PERMISSION -> "GPS: location permission not granted"
-        GpsStatus.DISABLED -> "GPS: off"
-        GpsStatus.SEARCHING -> "GPS: searching (${state.satsUsed}/${state.satsTotal})"
-        GpsStatus.LOST -> "GPS: signal lost"
+        GpsStatus.NO_PERMISSION -> tr("GPS: chưa cấp quyền vị trí", "GPS: location permission not granted")
+        GpsStatus.DISABLED -> tr("GPS: đang tắt", "GPS: off")
+        GpsStatus.SEARCHING -> tr("GPS: đang tìm vệ tinh (${state.satsUsed}/${state.satsTotal})", "GPS: searching (${state.satsUsed}/${state.satsTotal})")
+        GpsStatus.LOST -> tr("GPS: mất tín hiệu", "GPS: signal lost")
         GpsStatus.OK -> ""
     }
     val road = when {
         !state.dbReady -> state.dbMessage
-        state.limit == null -> "No road matched"
-        else -> state.roadName ?: "Unnamed road"
+        state.limit == null -> tr("Chưa khớp đường", "No road matched")
+        else -> state.roadName ?: tr("Đường không tên", "Unnamed road")
     }
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF111111)).padding(horizontal = 28.dp, vertical = 10.dp),

@@ -23,7 +23,7 @@ data class SpeedUiState(
     /** SystemClock.elapsedRealtime() of the last limit change; the sign flashes for 2 s after it. */
     val limitChangedAt: Long = 0L,
     val dbReady: Boolean = false,
-    val dbMessage: String = "Opening data…",
+    val dbMessage: String = vn.tocdo.app.tr("Đang mở dữ liệu…", "Opening data…"),
     val dataDate: String? = null,
 )
 
