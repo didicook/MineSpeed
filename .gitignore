@@ -1,0 +1,16 @@
+# Built artifacts (data/vn_speed.sqlite is 211 MB, over GitHub's 100 MB limit — rebuild with tools/build_speed_db.py)
+data/*.sqlite
+*.osm.pbf
+tools/.venv/
+tools/build.log
+__pycache__/
+
+# Android / Gradle
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+.DS_Store
