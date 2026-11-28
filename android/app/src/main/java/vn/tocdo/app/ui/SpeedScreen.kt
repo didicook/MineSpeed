@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import vn.tocdo.app.core.AlertLevel
 import vn.tocdo.app.core.GpsStatus
+import vn.tocdo.app.core.OverSpeedBlink
 import vn.tocdo.app.core.SpeedUiState
 import android.os.SystemClock
 
@@ -79,6 +81,16 @@ private fun SpeedNumber(state: SpeedUiState, modifier: Modifier, areaHeight: Dp)
         AlertLevel.WARN -> Palette.warn
         AlertLevel.NONE -> Palette.text
     }
+    // Blink the number while over the limit.
+    var dimmed by remember { mutableStateOf(false) }
+    LaunchedEffect(state.alert == AlertLevel.OVER) {
+        while (state.alert == AlertLevel.OVER) {
+            val now = SystemClock.uptimeMillis()
+            dimmed = OverSpeedBlink.dimmed(now)
+            delay(OverSpeedBlink.PERIOD_MS - now % OverSpeedBlink.PERIOD_MS)
+        }
+        dimmed = false
+    }
     val density = LocalDensity.current
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         // ~60% of the height, but never wider than the panel for 3 digits (bold digit ~0.6 em wide).
@@ -90,6 +102,7 @@ private fun SpeedNumber(state: SpeedUiState, modifier: Modifier, areaHeight: Dp)
                 text = state.speedKmh?.toString() ?: "--",
                 color = color, fontSize = big, fontWeight = FontWeight.Bold,
                 lineHeight = big, maxLines = 1, softWrap = false,
+                modifier = Modifier.alpha(if (dimmed) OverSpeedBlink.DIM_ALPHA else 1f),
             )
             Text("km/h", color = Palette.dim, fontSize = small)
         }
@@ -137,23 +150,25 @@ private fun LimitSign(state: SpeedUiState, modifier: Modifier, area: Dp) {
 @Composable
 private fun StatusBar(state: SpeedUiState, onSettings: () -> Unit) {
     val gps = when (state.gps) {
-        GpsStatus.NO_PERMISSION -> "GPS: chưa cấp quyền vị trí"
-        GpsStatus.DISABLED -> "GPS: đang tắt"
-        GpsStatus.SEARCHING -> "GPS: đang tìm vệ tinh (${state.satsUsed}/${state.satsTotal})"
-        GpsStatus.LOST -> "GPS: mất tín hiệu"
-        GpsStatus.OK -> "GPS ${state.satsUsed}/${state.satsTotal} · ±${state.accuracyM ?: "?"} m"
+        GpsStatus.NO_PERMISSION -> "GPS: location permission not granted"
+        GpsStatus.DISABLED -> "GPS: off"
+        GpsStatus.SEARCHING -> "GPS: searching (${state.satsUsed}/${state.satsTotal})"
+        GpsStatus.LOST -> "GPS: signal lost"
+        GpsStatus.OK -> ""
     }
     val road = when {
         !state.dbReady -> state.dbMessage
-        state.limit == null -> "Chưa khớp đường"
-        else -> state.roadName ?: "Đường không tên"
+        state.limit == null -> "No road matched"
+        else -> state.roadName ?: "Unnamed road"
     }
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF111111)).padding(horizontal = 28.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(gps, color = Palette.dim, fontSize = 16.sp, maxLines = 1)
-        Spacer(Modifier.width(16.dp))
+        if (gps.isNotEmpty()) {
+            Text(gps, color = Palette.dim, fontSize = 16.sp, maxLines = 1)
+            Spacer(Modifier.width(16.dp))
+        }
         Text(
             road, color = if (state.dbReady) Palette.text else Palette.warn, fontSize = 24.sp,
             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,

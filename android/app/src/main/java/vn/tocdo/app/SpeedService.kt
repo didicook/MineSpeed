@@ -86,7 +86,7 @@ class SpeedService : Service() {
                 )
             } catch (e: Exception) {
                 // e.g. started from background without "while in use" location access.
-                SpeedRepository.update { it.copy(serviceRunning = false, dbMessage = "Không chạy nền được: ${e.message}") }
+                SpeedRepository.update { it.copy(serviceRunning = false, dbMessage = "Cannot run in background: ${e.message}") }
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -151,7 +151,7 @@ class SpeedService : Service() {
             SpeedRepository.update { it.copy(gps = GpsStatus.SEARCHING) }
         }
         override fun onProviderDisabled(provider: String) {
-            SpeedRepository.update { it.copy(gps = GpsStatus.DISABLED, speedKmh = null) }
+            SpeedRepository.update { it.copy(gps = GpsStatus.DISABLED, speedKmh = null, alert = AlertLevel.NONE) }
         }
         @Deprecated("Required on API < 29")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
@@ -167,7 +167,7 @@ class SpeedService : Service() {
         try {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, thread.looper)
         } catch (e: Exception) {
-            SpeedRepository.update { it.copy(gps = GpsStatus.DISABLED, dbMessage = "GPS lỗi: ${e.message}") }
+            SpeedRepository.update { it.copy(gps = GpsStatus.DISABLED, dbMessage = "GPS error: ${e.message}") }
         }
         val cb = object : GnssStatus.Callback() {
             override fun onSatelliteStatusChanged(status: GnssStatus) {
@@ -258,7 +258,7 @@ class SpeedService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Theo dõi tốc độ", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL, "Speed monitoring", NotificationManager.IMPORTANCE_LOW),
             )
         }
         val open = PendingIntent.getActivity(
@@ -271,11 +271,11 @@ class SpeedService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_speed)
-            .setContentTitle("Tốc Độ đang chạy")
-            .setContentText("Theo dõi tốc độ và giới hạn tốc độ")
+            .setContentTitle("Minespeed is running")
+            .setContentText("Monitoring speed and speed limit")
             .setOngoing(true)
             .setContentIntent(open)
-            .addAction(0, "Dừng", stop)
+            .addAction(0, "Stop", stop)
             .build()
     }
 

@@ -27,7 +27,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import android.os.SystemClock
 import vn.tocdo.app.core.AlertLevel
+import vn.tocdo.app.core.OverSpeedBlink
 import vn.tocdo.app.core.GpsStatus
 import vn.tocdo.app.core.SpeedRepository
 import vn.tocdo.app.core.SpeedUiState
@@ -150,7 +152,7 @@ class SpeedOverlay(private val context: Context, private val prefs: Prefs) {
                     when {
                         longPressed -> {
                             dismissed.value = true
-                            Toast.makeText(context, "Đã ẩn bong bóng — mở app Tốc Độ để hiện lại", Toast.LENGTH_SHORT)
+                            Toast.makeText(context, "Bubble hidden — open Minespeed to show it again", Toast.LENGTH_SHORT)
                                 .show()
                         }
                         dragging -> {
@@ -238,7 +240,13 @@ private class BubbleView(context: Context, scale: Float) : View(context) {
         }
         text.textSize = 32 * d
         val label = if (state.gps == GpsStatus.OK) state.speedKmh?.toString() ?: "--" else "--"
+        if (state.alert == AlertLevel.OVER) {
+            val now = SystemClock.uptimeMillis()
+            if (OverSpeedBlink.dimmed(now)) text.alpha = (255 * OverSpeedBlink.DIM_ALPHA).toInt()
+            postInvalidateDelayed(OverSpeedBlink.PERIOD_MS - now % OverSpeedBlink.PERIOD_MS)
+        }
         canvas.drawText(label, speedCx, cy + 6 * d, text)
+        text.alpha = 255
         canvas.drawText("km/h", speedCx, cy + 21 * d, small)
 
         // Limit sign

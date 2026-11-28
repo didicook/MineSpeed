@@ -1,7 +1,7 @@
 package vn.tocdo.app.core
 
 /**
- * GPS speed filtering (plan section "GPS & tốc độ"):
+ * GPS speed filtering (plan section "GPS & speed"):
  * reject fixes with accuracy > 30 m or older than 3 s, speed from Location.speed or
  * distance/time, exponential smoothing alpha = 0.5, show 0 below 3 km/h.
  */
@@ -47,7 +47,7 @@ class SpeedTracker(private val alpha: Double = 0.5) {
 
 enum class AlertLevel { NONE, WARN, OVER }
 
-/** Over-speed colour/beep rules and "limit changed" detection (plan section "Giao diện"). */
+/** Over-speed colour/beep rules and "limit changed" detection (plan section "UI"). */
 class AlertPolicy {
     private var lastBeepAt = Long.MIN_VALUE / 2
     private var wasOver = false
@@ -79,4 +79,13 @@ class AlertPolicy {
         lastLimit = limit
         return changed
     }
+}
+
+/** While OVER, the speed number blinks between full and [DIM_ALPHA] every [PERIOD_MS] (phone, car, bubble). */
+object OverSpeedBlink {
+    const val PERIOD_MS = 400L
+    const val DIM_ALPHA = 0.15f
+
+    /** True during the dimmed half of the blink cycle. */
+    fun dimmed(nowMs: Long): Boolean = (nowMs / PERIOD_MS) % 2 == 1L
 }

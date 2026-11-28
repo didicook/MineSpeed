@@ -96,7 +96,7 @@ class SpeedDb private constructor(private val db: SQLiteDatabase) : RoadSource, 
             } catch (_: FileNotFoundException) {
                 return null // APK built without bundled data
             }
-            onProgress("Đang giải nén dữ liệu…")
+            onProgress("Extracting data…")
             val tmp = File(dst.path + ".part")
             return try {
                 dst.parentFile?.mkdirs()
@@ -109,19 +109,19 @@ class SpeedDb private constructor(private val db: SQLiteDatabase) : RoadSource, 
                             if (n < 0) break
                             out.write(buf, 0, n)
                             copied += n
-                            if (copied % (16L shl 20) < n) onProgress("Đang giải nén dữ liệu… ${copied shr 20} MB")
+                            if (copied % (16L shl 20) < n) onProgress("Extracting data… ${copied shr 20} MB")
                         }
                     }
                 }
                 if (!tmp.renameTo(dst)) {
                     dst.delete()
-                    check(tmp.renameTo(dst)) { "không ghi được ${dst.path}" }
+                    check(tmp.renameTo(dst)) { "cannot write ${dst.path}" }
                 }
                 prefs.bundledDbStamp = stamp
                 null
             } catch (e: Exception) {
                 tmp.delete()
-                "Lỗi giải nén dữ liệu: ${e.message}"
+                "Data extraction failed: ${e.message}"
             }
         }
 
@@ -132,7 +132,7 @@ class SpeedDb private constructor(private val db: SQLiteDatabase) : RoadSource, 
 
         fun open(context: Context): OpenResult {
             val f = file(context)
-            if (!f.exists()) return OpenResult.Error("Chưa có dữ liệu: chép $FILE_NAME vào ${f.parent}")
+            if (!f.exists()) return OpenResult.Error("No data: copy $FILE_NAME to ${f.parent}")
             return try {
                 val sq = SQLiteDatabase.openDatabase(
                     f.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
@@ -141,12 +141,12 @@ class SpeedDb private constructor(private val db: SQLiteDatabase) : RoadSource, 
                 val v = db.meta["schema_version"]
                 if (v != SCHEMA_VERSION) {
                     db.close()
-                    OpenResult.Error("File dữ liệu phiên bản $v, cần $SCHEMA_VERSION: build lại bằng build_speed_db.py")
+                    OpenResult.Error("Data file is version $v, need $SCHEMA_VERSION: rebuild with build_speed_db.py")
                 } else {
                     OpenResult.Ok(db)
                 }
             } catch (e: Exception) {
-                OpenResult.Error("Không mở được dữ liệu: ${e.message}")
+                OpenResult.Error("Cannot open data: ${e.message}")
             }
         }
     }

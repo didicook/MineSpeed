@@ -25,6 +25,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import vn.tocdo.app.Prefs
 import vn.tocdo.app.SpeedService
+import vn.tocdo.app.core.AlertLevel
+import vn.tocdo.app.core.OverSpeedBlink
 import vn.tocdo.app.core.SpeedRepository
 import vn.tocdo.app.core.SpeedUiState
 
@@ -45,7 +47,7 @@ class SpeedSession : Session() {
             SpeedService.start(carContext)
             null
         } catch (e: Exception) {
-            "Mở app Tốc Độ trên điện thoại một lần để bắt đầu"
+            "Open Minespeed on the phone once to start"
         }
         return SpeedCarScreen(carContext, note)
     }
@@ -92,6 +94,16 @@ class SpeedCarScreen(carContext: CarContext, private var note: String?) : Screen
         }
     }
 
+    /** Re-render on each blink edge while over the limit. */
+    private val blinkTick = object : Runnable {
+        override fun run() {
+            render()
+            if (state.alert == AlertLevel.OVER) {
+                main.postDelayed(this, OverSpeedBlink.PERIOD_MS - SystemClock.uptimeMillis() % OverSpeedBlink.PERIOD_MS)
+            }
+        }
+    }
+
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
@@ -99,7 +111,9 @@ class SpeedCarScreen(carContext: CarContext, private var note: String?) : Screen
                 collectJob = lifecycleScope.launch {
                     SpeedRepository.state.collect { s ->
                         val changed = s.limitChangedAt != state.limitChangedAt
+                        val startBlink = s.alert == AlertLevel.OVER && state.alert != AlertLevel.OVER
                         state = s
+                        if (startBlink) { main.removeCallbacks(blinkTick); main.post(blinkTick) }
                         if (s.serviceRunning) note = null
                         if (changed) {
                             main.removeCallbacks(flashTick); main.post(flashTick)
@@ -126,7 +140,10 @@ class SpeedCarScreen(carContext: CarContext, private var note: String?) : Screen
         try {
             val canvas = s.lockCanvas(null)
             try {
-                painter.draw(canvas, full, stable, state, signVisible, note)
+                painter.draw(
+                    canvas, full, stable, state, signVisible, note,
+                    speedDimmed = state.alert == AlertLevel.OVER && OverSpeedBlink.dimmed(SystemClock.uptimeMillis()),
+                )
             } finally {
                 s.unlockCanvasAndPost(canvas)
             }
@@ -136,7 +153,7 @@ class SpeedCarScreen(carContext: CarContext, private var note: String?) : Screen
 
     override fun onGetTemplate(): Template {
         val soundAction = Action.Builder()
-            .setTitle(if (prefs.soundOn) "Âm: Bật" else "Âm: Tắt")
+            .setTitle(if (prefs.soundOn) "Sound: On" else "Sound: Off")
             .setOnClickListener {
                 prefs.soundOn = !prefs.soundOn
                 invalidate()

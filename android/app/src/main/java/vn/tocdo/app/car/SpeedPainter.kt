@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import vn.tocdo.app.core.AlertLevel
+import vn.tocdo.app.core.OverSpeedBlink
 import vn.tocdo.app.core.GpsStatus
 import vn.tocdo.app.core.SpeedUiState
 import kotlin.math.min
@@ -23,7 +24,7 @@ class SpeedPainter {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
-    fun draw(canvas: Canvas, full: Rect, area: Rect, state: SpeedUiState, signVisible: Boolean, note: String?) {
+    fun draw(canvas: Canvas, full: Rect, area: Rect, state: SpeedUiState, signVisible: Boolean, note: String?, speedDimmed: Boolean = false) {
         canvas.drawColor(Color.BLACK)
         if (area.isEmpty) return
         val statusH = (area.height() * 0.12f).coerceAtLeast(24f)
@@ -38,11 +39,13 @@ class SpeedPainter {
             AlertLevel.WARN -> WARN
             AlertLevel.NONE -> Color.WHITE
         }
+        if (speedDimmed) text.alpha = (255 * OverSpeedBlink.DIM_ALPHA).toInt()
         text.textSize = min(h * 0.6f, halfW * 0.9f / 1.85f)
         val cxL = area.left + halfW / 2
         val cy = top + h / 2
         val label = state.speedKmh?.toString() ?: "--"
         canvas.drawText(label, cxL, cy + text.textSize * 0.36f, text)
+        text.alpha = 255
         small.textSize = h * 0.07f
         canvas.drawText("km/h", cxL, cy + text.textSize * 0.36f + small.textSize * 1.4f, small)
 
@@ -64,12 +67,12 @@ class SpeedPainter {
 
         // Status line
         val status = note ?: when {
-            state.gps == GpsStatus.NO_PERMISSION -> "Mở app trên điện thoại để cấp quyền vị trí"
-            state.gps == GpsStatus.DISABLED -> "GPS điện thoại đang tắt"
-            state.gps == GpsStatus.LOST -> "Mất tín hiệu GPS"
+            state.gps == GpsStatus.NO_PERMISSION -> "Open the app on the phone to grant location permission"
+            state.gps == GpsStatus.DISABLED -> "Phone GPS is off"
+            state.gps == GpsStatus.LOST -> "GPS signal lost"
             !state.dbReady -> state.dbMessage
-            state.limit == null -> "Chưa khớp đường"
-            else -> state.roadName ?: "Đường không tên"
+            state.limit == null -> "No road matched"
+            else -> state.roadName ?: "Unnamed road"
         }
         small.textSize = statusH * 0.6f
         small.color = Color.WHITE

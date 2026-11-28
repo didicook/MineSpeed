@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
             try {
                 SpeedService.start(this)
             } catch (e: Exception) {
-                importStatus = "Không khởi động được dịch vụ: ${e.message}"
+                importStatus = "Could not start the service: ${e.message}"
             }
         } else {
             SpeedRepository.update { it.copy(gps = GpsStatus.NO_PERMISSION) }
@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity() {
 
     /** Copy a vn_speed.sqlite picked from USB / Downloads into the app folder, then reload. */
     private fun importDb(uri: Uri) {
-        importStatus = "Đang chép dữ liệu…"
+        importStatus = "Copying data…"
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 try {
@@ -134,7 +134,7 @@ class MainActivity : ComponentActivity() {
                     val tmp = File(dst.path + ".part")
                     var copied = 0L
                     contentResolver.openInputStream(uri).use { input ->
-                        requireNotNull(input) { "không đọc được file" }
+                        requireNotNull(input) { "cannot read the file" }
                         tmp.outputStream().use { out ->
                             val buf = ByteArray(1 shl 20)
                             while (true) {
@@ -144,18 +144,18 @@ class MainActivity : ComponentActivity() {
                                 copied += n
                                 if (copied % (16L shl 20) < n) {
                                     val mb = copied shr 20
-                                    withContext(Dispatchers.Main) { importStatus = "Đang chép dữ liệu… $mb MB" }
+                                    withContext(Dispatchers.Main) { importStatus = "Copying data… $mb MB" }
                                 }
                             }
                         }
                     }
                     if (!tmp.renameTo(dst)) {
                         dst.delete()
-                        check(tmp.renameTo(dst)) { "không ghi được ${dst.path}" }
+                        check(tmp.renameTo(dst)) { "cannot write ${dst.path}" }
                     }
-                    "Đã chép ${copied shr 20} MB"
+                    "Copied ${copied shr 20} MB"
                 } catch (e: Exception) {
-                    "Lỗi chép dữ liệu: ${e.message}"
+                    "Data copy failed: ${e.message}"
                 }
             }
             importStatus = result
@@ -169,14 +169,14 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 23 && !pm.isIgnoringBatteryOptimizations(packageName)) {
             tryStart(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         } else {
-            importStatus = "Đã tắt tối ưu pin cho app"
+            importStatus = "Battery optimization is off for this app"
         }
     }
 
     private fun tryStart(i: Intent) = try {
         startActivity(i)
     } catch (_: Exception) {
-        importStatus = "Màn hình này không hỗ trợ mục cài đặt đó"
+        importStatus = "This device does not support that setting"
     }
 
     @Composable
@@ -190,27 +190,27 @@ class MainActivity : ComponentActivity() {
         var overlayScale by remember { mutableStateOf(prefs.overlayScale) }
         AlertDialog(
             onDismissRequest = onDismiss,
-            confirmButton = { TextButton(onClick = onDismiss) { Text("Đóng") } },
-            title = { Text("Cài đặt") },
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+            title = { Text("Settings") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Stepper("Báo đỏ + bíp khi vượt quá (km/h)", tolerance, 0..20) {
+                    Stepper("Red + beep when over the limit by (km/h)", tolerance, 0..20) {
                         tolerance = it; prefs.toleranceKmh = it
                     }
-                    Stepper("Lặp lại tiếng bíp mỗi (giây)", repeat, 3..60) { repeat = it; prefs.beepRepeatSec = it }
-                    Toggle("Âm thanh", sound) { sound = it; prefs.soundOn = it }
-                    Toggle("Ghi log chuyến đi (CSV)", log) { log = it; prefs.tripLog = it }
-                    Toggle("Tự mở khi khởi động máy", autoStart) { autoStart = it; prefs.autoStart = it }
-                    Toggle("Bong bóng tốc độ nổi trên app khác", overlay) {
+                    Stepper("Repeat beep every (seconds)", repeat, 3..60) { repeat = it; prefs.beepRepeatSec = it }
+                    Toggle("Sound", sound) { sound = it; prefs.soundOn = it }
+                    Toggle("Trip log (CSV)", log) { log = it; prefs.tripLog = it }
+                    Toggle("Open on device boot", autoStart) { autoStart = it; prefs.autoStart = it }
+                    Toggle("Floating speed bubble over other apps", overlay) {
                         overlay = it
                         prefs.overlay = it
                         if (it && !SpeedOverlay.canDraw(this@MainActivity)) {
-                            importStatus = "Bật \"Hiển thị trên các ứng dụng khác\" cho Tốc Độ rồi quay lại"
+                            importStatus = "Enable \"Display over other apps\" for Minespeed, then come back"
                             tryStart(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                         }
                     }
                     if (overlay) {
-                        Text("Cỡ bong bóng")
+                        Text("Bubble size")
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             Prefs.OVERLAY_SCALES.forEach { s ->
                                 val label = (if (s % 1f == 0f) s.toInt().toString() else s.toString()) + "x"
@@ -221,10 +221,10 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) {
-                        Text("Nhập file vn_speed.sqlite")
+                        Text("Import vn_speed.sqlite file")
                     }
                     OutlinedButton(onClick = { requestIgnoreBatteryOptimizations() }, Modifier.fillMaxWidth()) {
-                        Text("Tắt tối ưu pin cho app")
+                        Text("Disable battery optimization")
                     }
                     if (Build.VERSION.SDK_INT >= 23) {
                         OutlinedButton(
@@ -234,16 +234,16 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                             Modifier.fillMaxWidth(),
-                        ) { Text("Cho phép tự mở màn hình khi khởi động") }
+                        ) { Text("Allow opening the screen on boot") }
                     }
                     OutlinedButton(
                         onClick = { SpeedService.stop(this@MainActivity); finishAndRemoveTask() },
                         Modifier.fillMaxWidth(),
-                    ) { Text("Thoát hẳn (dừng theo dõi)") }
+                    ) { Text("Quit (stop monitoring)") }
                     importStatus?.let { Text(it) }
-                    Text("Dữ liệu: ${SpeedDb.file(this@MainActivity).path}", style = MaterialTheme.typography.bodySmall)
+                    Text("Data: ${SpeedDb.file(this@MainActivity).path}", style = MaterialTheme.typography.bodySmall)
                     Text(
-                        "Giới hạn hiển thị chỉ để tham khảo — biển báo thực tế trên đường luôn được ưu tiên.",
+                        "Displayed limits are for reference only — real road signs always take priority.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
